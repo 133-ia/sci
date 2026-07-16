@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Central de Coleta de Dados - SCI CBMRS</title>
+<style>
+    :root{
+      --navy:#0B1729;
+      --blue:#1B3A6B;
+      --blue-dark:#0F2447;
+      --red:#C41E3A;
+      --orange:#E8960A;
+      --orange-dark:#B87400;
+      --bg:#F5F3EF;
+      --card-bg:#FAFAF7;
+      --text:#1B2A4A;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{font-size:16px}
+    body{font-family:'IBM Plex Sans','Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .header{background:var(--navy);color:#fff;padding:24px 20px;text-align:center;position:relative}
+    .header h1{font-size:1.4rem;font-weight:700;letter-spacing:0.5px;margin-bottom:6px}
+    .header .subtitle{font-size:0.85rem;opacity:0.85;letter-spacing:1px;text-transform:uppercase}
+    .header .badge{position:absolute;top:20px;right:20px;background:var(--orange);color:var(--navy);padding:6px 12px;border-radius:20px;font-size:0.7rem;font-weight:700;letter-spacing:0.5px}
+    .container{max-width:1200px;margin:0 auto;padding:24px 20px}
+    .intro{background:#fff;border-left:4px solid var(--orange);padding:16px 20px;margin-bottom:16px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+    .intro p{font-size:0.95rem;line-height:1.6;color:var(--text)}
+
+    /* Legenda de cores */
+    .legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+    .legend-item{display:flex;align-items:center;gap:8px;background:#fff;padding:8px 14px;border-radius:20px;font-size:0.85rem;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+    .legend-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+    .legend-dot.geral{background:var(--blue)}
+    .legend-dot.pc{background:var(--red)}
+    .legend-dot.intel{background:var(--orange)}
+
+    /* Busca */
+    .search-wrap{position:relative;margin-bottom:24px}
+    .search-input{width:100%;padding:14px 16px 14px 46px;font-size:1rem;border:2px solid #E5E1D8;border-radius:10px;background:#fff;color:var(--text);outline:none;transition:border 0.2s;font-family:inherit}
+    .search-input:focus{border-color:var(--blue)}
+    .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;pointer-events:none}
+    .no-results{display:none;text-align:center;padding:30px;color:#888;font-size:1rem}
+    .no-results.show{display:block}
+
+    /* Seções */
+    .section-title{display:flex;align-items:center;gap:12px;margin:28px 0 16px;font-size:0.85rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+    .section-title::after{content:"";flex:1;height:2px;border-radius:2px}
+    .section-title.geral{color:var(--blue)}
+    .section-title.geral::after{background:linear-gradient(to right,var(--blue),transparent)}
+    .section-title.restrito{color:var(--red)}
+    .section-title.restrito::after{background:linear-gradient(to right,var(--red),transparent)}
+    .section-title.first{margin-top:0}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+    .card{background:var(--card-bg);border:1px solid #E5E1D8;border-radius:10px;padding:20px;display:flex;flex-direction:column;align-items:center;transition:all 0.25s ease;position:relative}
+    .card:hover{border-color:var(--blue);box-shadow:0 6px 18px rgba(27,58,107,0.15);transform:translateY(-2px)}
+    .card.hidden{display:none}
+    .card.restrito-pc .card-link{background:var(--red);box-shadow:0 2px 8px rgba(196,30,58,0.3)}
+    .card.restrito-pc .card-link:hover{box-shadow:0 4px 16px rgba(196,30,58,0.45)}
+    .card.restrito-intel .card-link{background:var(--orange-dark);box-shadow:0 2px 8px rgba(184,116,0,0.35)}
+    .card.restrito-intel .card-link:hover{box-shadow:0 4px 16px rgba(184,116,0,0.5)}
+    .card-top{width:100%;display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+    .card-icon{width:90px;height:90px;margin:0 auto;flex-shrink:0}
+    .card-icon svg{width:100%;height:100%}
+    .card-info-btn{background:var(--orange);color:#fff;border:none;width:44px;height:44px;border-radius:50%;font-weight:700;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.2s;flex-shrink:0;box-shadow:0 2px 6px rgba(232,150,10,0.4)}
+    .card-info-btn:hover{transform:scale(1.1)}
+    .card-info-btn:active{transform:scale(0.95)}
+    .card-body{width:100%;display:flex;flex-direction:column;align-items:center;flex:1}
+    .card-title{font-size:1rem;font-weight:600;text-align:center;margin:12px 0 16px;color:var(--blue)}
+    .card-link{background:var(--blue);color:#fff;text-decoration:none;padding:14px 18px;border-radius:8px;font-size:1rem;font-weight:600;width:100%;text-align:center;transition:all 0.2s;box-shadow:0 2px 8px rgba(27,58,107,0.2);display:flex;align-items:center;justify-content:center;gap:8px;margin-top:auto;min-height:48px}
+    .card-link:hover{filter:brightness(1.1)}
+    .card-link:active{transform:scale(0.98)}
+    .card-link .ext{font-size:0.85em;opacity:0.85}
+
+    /* Painel de comando */
+    .painel-comando{margin-top:36px;background:var(--navy);border-radius:12px;padding:28px 24px;text-align:center;box-shadow:0 6px 24px rgba(11,23,41,0.3)}
+    .painel-comando h2{color:#fff;font-size:1.2rem;margin-bottom:8px;letter-spacing:0.5px}
+    .painel-comando p{color:rgba(255,255,255,0.75);font-size:0.9rem;margin-bottom:18px;line-height:1.5}
+    .painel-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--orange);color:var(--navy);font-weight:700;font-size:1.05rem;padding:16px 32px;border-radius:8px;text-decoration:none;transition:all 0.2s;min-height:52px;box-shadow:0 3px 12px rgba(232,150,10,0.4)}
+    .painel-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(232,150,10,0.55)}
+    .painel-btn:active{transform:scale(0.98)}
+
+    /* Modal */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+    .modal-overlay.active{display:flex}
+    .modal{background:#fff;border-radius:12px;max-width:500px;width:100%;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,0.3);position:relative;animation:modalIn 0.25s ease}
+    @keyframes modalIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes sheetIn{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .modal h2{color:var(--blue);font-size:1.25rem;margin-bottom:8px;padding-right:40px}
+    .modal .desc{color:var(--orange-dark);font-size:0.85rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px}
+    .modal p{font-size:1rem;line-height:1.65;color:var(--text)}
+    .modal-close{position:absolute;top:12px;right:12px;background:#f0f0f0;border:none;font-size:1.4rem;cursor:pointer;color:#666;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:background 0.2s}
+    .modal-close:hover{background:#e0e0e0;color:var(--red)}
+
+    footer{text-align:center;padding:24px 20px;color:#888;font-size:0.8rem;border-top:1px solid #E5E1D8;margin-top:40px}
+    footer strong{color:var(--blue)}
+
+    /* ===== TABLET ===== */
+    @media(max-width:900px){
+      .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+      .card-icon{width:76px;height:76px}
+    }
+
+    /* ===== CELULAR: cards compactos horizontais ===== */
+    @media(max-width:600px){
+      .header{padding:18px 16px}
+      .header h1{font-size:1.15rem}
+      .header .badge{position:static;display:inline-block;margin-top:8px}
+      .container{padding:16px 12px}
+      .intro{padding:14px 16px}
+      .intro p{font-size:0.9rem}
+      .legend{gap:6px}
+      .legend-item{padding:6px 10px;font-size:0.78rem}
+
+      .grid{grid-template-columns:1fr;gap:12px}
+      .card{flex-direction:row;align-items:center;gap:14px;padding:14px}
+      .card-top{width:auto;margin-bottom:0;order:0}
+      .card-icon{width:56px;height:56px;margin:0}
+      .card-info-btn{position:absolute;top:10px;right:10px;width:40px;height:40px;font-size:1rem}
+      .card-body{align-items:flex-start;padding-right:44px}
+      .card-title{text-align:left;margin:0 0 10px;font-size:0.95rem}
+      .card-link{padding:12px 14px;font-size:0.92rem;min-height:46px}
+
+      .painel-comando{padding:22px 16px}
+      .painel-btn{width:100%;font-size:1rem}
+
+      /* Modal vira bottom sheet */
+      .modal-overlay{align-items:flex-end;padding:0}
+      .modal{max-width:100%;border-radius:16px 16px 0 0;animation:sheetIn 0.3s ease;padding:28px 22px calc(28px + env(safe-area-inset-bottom))}
+      .modal::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:44px;height:4px;background:#DDD;border-radius:2px}
+    }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>CENTRAL DE COLETA DE DADOS</h1>
+    <div class="subtitle">Sistema de Comando de Incidentes — CBMRS</div>
+    <span class="badge">AODC</span>
+  </div>
+
+  <div class="container">
+
+    <div class="intro">
+      <p><strong>Portal de acesso aos formulários operacionais do SCI.</strong> Toque no botão <strong style="color:var(--orange);">?</strong> em cada card para saber quando o formulário deve ser preenchido, ou em <strong>"Utilizar Pesquisa"</strong> para abrir o Survey123.</p>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot geral"></span> Uso Geral</div>
+      <div class="legend-item"><span class="legend-dot pc"></span> Restrito — Posto de Comando</div>
+      <div class="legend-item"><span class="legend-dot intel"></span> Restrito — Inteligência</div>
+    </div>
+
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none"><circle cx="10" cy="10" r="7" stroke="#999" stroke-width="2"/><line x1="15" y1="15" x2="21" y2="21" stroke="#999" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="Buscar formulário... (ex: triagem, equipes)" autocomplete="off">
+    </div>
+
+    <div class="section-title geral first" data-section="geral">Uso Geral</div>
+    <div class="grid" id="gridGeral">
+
+      <!-- 1. Cadastro de Equipes -->
+      <div class="card" data-nome="cadastro de equipes mobilizacao">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <circle cx="20" cy="22" r="6" stroke="#4A4A4A" stroke-width="2.5"/>
+            <path d="M10 58V40c0-6 4-10 10-10s10 4 10 10v18" stroke="#4A4A4A" stroke-width="2.5" fill="none"/>
+            <circle cx="52" cy="22" r="6" stroke="#4A4A4A" stroke-width="2.5"/>
+            <path d="M42 58V40c0-6 4-10 10-10s10 4 10 10v18" stroke="#4A4A4A" stroke-width="2.5" fill="none"/>
+            <circle cx="36" cy="16" r="6" stroke="#E8960A" stroke-width="2.5"/>
+            <path d="M26 58V34c0-6 4-10 10-10s10 4 10 10v24" stroke="#E8960A" stroke-width="2.5" fill="none"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="1" title="Quando preencher?" aria-label="Informações sobre Cadastro de Equipes">?</button>
+        <div class="card-body">
+          <div class="card-title">Cadastro de Equipes</div>
+          <a class="card-link" href="http://survey123.arcgis.com/share/3141d14430f0413386749238191055b6?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 2. Relatório de Operação -->
+      <div class="card" data-nome="relatorio de operacao periodo operacional">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <rect x="12" y="10" width="34" height="50" rx="2" stroke="#4A4A4A" stroke-width="2.5"/>
+            <line x1="18" y1="19" x2="40" y2="19" stroke="#4A4A4A" stroke-width="2"/>
+            <line x1="18" y1="26" x2="40" y2="26" stroke="#4A4A4A" stroke-width="2"/>
+            <line x1="18" y1="33" x2="40" y2="33" stroke="#4A4A4A" stroke-width="2"/>
+            <line x1="18" y1="40" x2="40" y2="40" stroke="#4A4A4A" stroke-width="2"/>
+            <line x1="18" y1="47" x2="32" y2="47" stroke="#4A4A4A" stroke-width="2"/>
+            <path d="M60 16 L44 44 L42 54 L50 48 L64 22 Z" stroke="#4A4A4A" stroke-width="2.5" fill="#FAFAF7"/>
+            <path d="M44 44 L42 54 L50 48 Z" fill="#E8960A" stroke="#E8960A" stroke-width="1"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="2" title="Quando preencher?" aria-label="Informações sobre Relatório de Operação">?</button>
+        <div class="card-body">
+          <div class="card-title">Relatório de Operação</div>
+          <a class="card-link" href="https://survey123.arcgis.com/share/fbcd1deb935b4947b68d1fff6cd775ad?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 3. Triagem de Vítimas -->
+      <div class="card" data-nome="triagem de vitimas start obitos">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <path d="M30 8h12v14h14v12H42v14H30V34H16V22h14V8z" stroke="#4A4A4A" stroke-width="2.5" fill="none"/>
+            <path d="M34 56H14" stroke="#4A4A4A" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M20 50l-6 6 6 6" stroke="#4A4A4A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M36 62c8 0 12-4 16-10" stroke="#E8960A" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <path d="M46 52l6 0 1 7" stroke="#E8960A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="3" title="Quando preencher?" aria-label="Informações sobre Triagem de Vítimas">?</button>
+        <div class="card-body">
+          <div class="card-title">Triagem de Vítimas</div>
+          <a class="card-link" href="https://survey123.arcgis.com/share/924ab04d0e6b42cab567f61d7258158b?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 4. Cadastro de Ocorrências -->
+      <div class="card" data-nome="cadastro de ocorrencias nova ocorrencia">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <path d="M22 36a14 14 0 0 1 28 0v4H22v-4z" fill="#E8960A" stroke="#4A4A4A" stroke-width="2.5"/>
+            <line x1="36" y1="14" x2="36" y2="20" stroke="#4A4A4A" stroke-width="2"/>
+            <line x1="22" y1="20" x2="26" y2="24" stroke="#4A4A4A" stroke-width="2"/>
+            <line x1="50" y1="20" x2="46" y2="24" stroke="#4A4A4A" stroke-width="2"/>
+            <line x1="36" y1="40" x2="36" y2="52" stroke="#4A4A4A" stroke-width="2.5"/>
+            <line x1="24" y1="52" x2="48" y2="52" stroke="#4A4A4A" stroke-width="2.5"/>
+            <line x1="20" y1="58" x2="52" y2="58" stroke="#4A4A4A" stroke-width="2.5"/>
+            <line x1="58" y1="40" x2="58" y2="52" stroke="#4A4A4A" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="52" y1="46" x2="64" y2="46" stroke="#4A4A4A" stroke-width="2.5" stroke-linecap="round"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="4" title="Quando preencher?" aria-label="Informações sobre Cadastro de Ocorrências">?</button>
+        <div class="card-body">
+          <div class="card-title">Cadastro de Ocorrências</div>
+          <a class="card-link" href="https://survey123.arcgis.com/share/97f91d65367d4db6ba21eaf33c2c79c9?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 5. Necessidades Humanitárias -->
+      <div class="card" data-nome="necessidades humanitarias abrigo alimentacao">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <path d="M36 58 C20 46 10 36 10 24 C10 15 17 10 24 10 C30 10 34 14 36 18 C38 14 42 10 48 10 C55 10 62 15 62 24 C62 36 52 46 36 58Z" stroke="#4A4A4A" stroke-width="2.5" fill="none"/>
+            <path d="M22 34 C26 30 32 28 38 30 L46 33 C48 34 48 37 45 37 L36 36" stroke="#E8960A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <path d="M22 34 L22 40 C26 42 32 43 38 42 L46 39" stroke="#E8960A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <line x1="58" y1="48" x2="58" y2="60" stroke="#4A4A4A" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="52" y1="54" x2="64" y2="54" stroke="#4A4A4A" stroke-width="2.5" stroke-linecap="round"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="5" title="Quando preencher?" aria-label="Informações sobre Necessidades Humanitárias">?</button>
+        <div class="card-body">
+          <div class="card-title">Necessidades Humanitárias</div>
+          <a class="card-link" href="https://survey123.arcgis.com/share/a95e30da47d844ba883be0f698fb61a8?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 6. Solicitação de Logística - SCI -->
+      <div class="card" data-nome="solicitacao de logistica recursos materiais">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <path d="M14 28 L36 18 L58 28 L58 52 L36 62 L14 52 Z" stroke="#4A4A4A" stroke-width="2.5" fill="none"/>
+            <path d="M14 28 L36 38 L58 28" stroke="#4A4A4A" stroke-width="2.5" fill="none"/>
+            <line x1="36" y1="38" x2="36" y2="62" stroke="#4A4A4A" stroke-width="2.5"/>
+            <path d="M25 23 L47 33" stroke="#4A4A4A" stroke-width="2"/>
+            <path d="M52 6 C58 6 62 10 62 15 C62 21 52 30 52 30 C52 30 42 21 42 15 C42 10 46 6 52 6Z" stroke="#4A4A4A" stroke-width="2.5" fill="#FAFAF7"/>
+            <circle cx="52" cy="15" r="4" fill="#E8960A"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="6" title="Quando preencher?" aria-label="Informações sobre Solicitação de Logística">?</button>
+        <div class="card-body">
+          <div class="card-title">Solicitação de Logística - SCI</div>
+          <a class="card-link" href="https://survey123.arcgis.com/share/310900c64a0c45119ed08e5502e9b5ad?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 7. Avaliação pós-missão e desmobilização -->
+      <div class="card" data-nome="avaliacao pos-missao desmobilizacao licoes aprendidas">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none"><rect x="14" y="14" width="32" height="42" rx="2" stroke="#4A4A4A" stroke-width="2.5"/><rect x="24" y="10" width="12" height="8" rx="1" stroke="#4A4A4A" stroke-width="2.5"/><line x1="22" y1="28" x2="38" y2="28" stroke="#4A4A4A" stroke-width="2"/><line x1="22" y1="34" x2="38" y2="34" stroke="#4A4A4A" stroke-width="2"/><line x1="22" y1="40" x2="34" y2="40" stroke="#4A4A4A" stroke-width="2"/><circle cx="54" cy="40" r="12" stroke="#E8960A" stroke-width="2.5" fill="none"/><path d="M48 40l4 4 8-8" stroke="#E8960A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <button class="card-info-btn" data-card="9" title="Quando preencher?" aria-label="Informações sobre Avaliação pós-missão">?</button>
+        <div class="card-body">
+          <div class="card-title">Avaliação pós-missão e desmobilização</div>
+          <a class="card-link" href="https://survey123.arcgis.com/share/cec2dd88627142628645d86aac1b4540?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="section-title restrito" data-section="restrito">Uso Restrito</div>
+    <div class="grid" id="gridRestrito">
+
+      <!-- 8. Ativação de Posto de Comando -->
+      <div class="card restrito-pc" data-nome="ativacao de posto de comando pc">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <rect x="10" y="12" width="52" height="38" rx="3" stroke="#4A4A4A" stroke-width="2.5"/>
+            <text x="32" y="38" font-family="IBM Plex Sans,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#4A4A4A">PC</text>
+            <path d="M52 42V28" stroke="#E8960A" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M46 33l6-6 6 6" stroke="#E8960A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <line x1="30" y1="50" x2="42" y2="50" stroke="#4A4A4A" stroke-width="2.5"/>
+            <line x1="36" y1="50" x2="36" y2="58" stroke="#4A4A4A" stroke-width="2.5"/>
+            <line x1="26" y1="58" x2="46" y2="58" stroke="#4A4A4A" stroke-width="2.5"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="7" title="Quando preencher?" aria-label="Informações sobre Ativação de Posto de Comando">?</button>
+        <div class="card-body">
+          <div class="card-title">Ativação de Posto de Comando</div>
+          <a class="card-link" href="https://survey123.arcgis.com/share/f5986eb3e977473ea4e5e7954e83f622?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 9. Instalações SCI -->
+      <div class="card restrito-pc" data-nome="instalacoes sci area de espera base acampamento heliponto">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <rect x="30" y="10" width="22" height="22" stroke="#4A4A4A" stroke-width="2.5" fill="none"/>
+            <circle cx="22" cy="46" r="12" stroke="#4A4A4A" stroke-width="2.5" fill="none"/>
+            <polygon points="48,34 62,60 34,60" stroke="#E8960A" stroke-width="2.5" fill="none"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="8" title="Quando preencher?" aria-label="Informações sobre Instalações SCI">?</button>
+        <div class="card-body">
+          <div class="card-title">Instalações SCI</div>
+          <a class="card-link" href="https://survey123.arcgis.com/share/f4e039d6ce64464c98ec79160866420f?portalUrl=https://UFRGS.maps.arcgis.com" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 10. Setorização de Áreas -->
+      <div class="card restrito-pc" data-nome="setorizacao de areas setores staff de comando">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <g stroke="#D8D4C8" stroke-width="1">
+              <line x1="6" y1="18" x2="66" y2="18"/><line x1="6" y1="30" x2="66" y2="30"/><line x1="6" y1="42" x2="66" y2="42"/><line x1="6" y1="54" x2="66" y2="54"/>
+              <line x1="18" y1="6" x2="18" y2="66"/><line x1="30" y1="6" x2="30" y2="66"/><line x1="42" y1="6" x2="42" y2="66"/><line x1="54" y1="6" x2="54" y2="66"/>
+            </g>
+            <polygon points="10,14 26,10 30,24 14,28" stroke="#4A4A4A" stroke-width="2" fill="none"/>
+            <polygon points="34,12 52,8 58,20 44,26" stroke="#4A4A4A" stroke-width="2" fill="none"/>
+            <polygon points="12,36 28,32 32,48 16,52" stroke="#4A4A4A" stroke-width="2" fill="none"/>
+            <polygon points="38,34 56,30 62,46 44,52" stroke="#4A4A4A" stroke-width="2" fill="none"/>
+            <path d="M20 20 L48 16 L24 42 L50 40" stroke="#E8960A" stroke-width="2.5" fill="none"/>
+            <circle cx="20" cy="20" r="2.5" fill="#E8960A"/>
+            <circle cx="48" cy="16" r="2.5" fill="#E8960A"/>
+            <circle cx="24" cy="42" r="2.5" fill="#E8960A"/>
+            <circle cx="50" cy="40" r="2.5" fill="#E8960A"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="11" title="Quando preencher?" aria-label="Informações sobre Setorização de Áreas">?</button>
+        <div class="card-body">
+          <div class="card-title">Setorização de Áreas</div>
+          <a class="card-link" href="https://arcg.is/1PH0jH2" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+      <!-- 11. Informe de Inteligência -->
+      <div class="card restrito-intel" data-nome="informe de inteligencia">
+        <div class="card-top">
+          <div class="card-icon"><svg viewBox="0 0 72 72" fill="none">
+            <polygon points="36,10 46,18 50,32 44,46 36,52 28,46 22,32 26,18" stroke="#4A4A4A" stroke-width="2" fill="none"/>
+            <circle cx="28" cy="28" r="7" stroke="#E8960A" stroke-width="2.5" fill="none"/>
+            <circle cx="28" cy="28" r="3" fill="#E8960A"/>
+            <circle cx="44" cy="28" r="7" stroke="#E8960A" stroke-width="2.5" fill="none"/>
+            <circle cx="44" cy="28" r="3" fill="#E8960A"/>
+            <polygon points="36,33 33,38 39,38" fill="#E8960A"/>
+            <polygon points="26,10 22,4 30,8" fill="#E8960A"/>
+            <polygon points="46,10 50,4 42,8" fill="#E8960A"/>
+            <path d="M22,32 L12,42 L22,46" stroke="#4A4A4A" stroke-width="2" fill="none"/>
+            <path d="M50,32 L60,42 L50,46" stroke="#4A4A4A" stroke-width="2" fill="none"/>
+            <line x1="30" y1="52" x2="27" y2="60" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round"/>
+            <line x1="42" y1="52" x2="45" y2="60" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round"/>
+            <polygon points="36,18 30,26 42,26" stroke="#4A4A4A" stroke-width="1.5" fill="none"/>
+          </svg></div>
+        </div>
+        <button class="card-info-btn" data-card="10" title="Quando preencher?" aria-label="Informações sobre Informe de Inteligência">?</button>
+        <div class="card-body">
+          <div class="card-title">Informe de Inteligência</div>
+          <a class="card-link" href="https://arcg.is/1aeiLy2" target="_blank" rel="noopener">Utilizar Pesquisa <span class="ext">↗</span></a>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="no-results" id="noResults">Nenhum formulário encontrado. Tente outro termo.</div>
+
+    <!-- Painel de Comando -->
+    <div class="painel-comando">
+      <h2>📊 PAINEL DE COMANDO</h2>
+      <p>Acompanhe em tempo real todos os dados compilados dos formulários no painel operacional do SCI.</p>
+      <a class="painel-btn" href="https://experience.arcgis.com/experience/0eef1cf3902347d4bfbd2dc361c79f40/page/Comando?draft=true#widget_214=active_datasource_id:dataSource_26,center:-5733423.862570249%2C-3392911.8007252435%2C102100,scale:28232.121331601335,level:13.436409394534808,rotation:0,viewpoint:%7B%22rotation%22%3A0%2C%22scale%22%3A28232.121331601335%2C%22targetGeometry%22%3A%7B%22spatialReference%22%3A%7B%22wkid%22%3A102100%7D%2C%22x%22%3A-5733423.862570249%2C%22y%22%3A-3392911.8007252435%7D%7D" target="_blank" rel="noopener">Acessar Painel de Comando <span class="ext">↗</span></a>
+    </div>
+
+  </div>
+
+  <footer>
+    <strong>AODC</strong> — Assessoria de Operações e Defesa Civil | Corpo de Bombeiros Militar do RS
+  </footer>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <button class="modal-close" id="modalClose" aria-label="Fechar">&times;</button>
+      <h2 id="modalTitle"></h2>
+      <div class="desc" id="modalDesc"></div>
+      <p id="modalDetail"></p>
+    </div>
+  </div>
+
+<script>
+    const cardData = {
+      1:{title:"Cadastro de Equipes",description:"Preenchido uma única vez na mobilização",detail:"Este formulário deve ser preenchido apenas uma vez, no momento em que a equipe é mobilizada para a operação. Inclui dados dos integrantes, viatura, função e local de atuação."},
+      2:{title:"Relatório de Operação",description:"Preenchido ao final de cada período operacional",detail:"Registre as ações executadas, resultados alcançados e ocorrências relevantes ao término de cada período operacional definido pelo Posto de Comando."},
+      3:{title:"Triagem de Vítimas",description:"Preenchido sempre que for aplicado o método START ou encontrados óbitos",detail:"Utilize este formulário durante o atendimento às vítimas aplicando o método START (Simple Triage and Rapid Treatment) ou ao registrar óbitos no local da ocorrência."},
+      4:{title:"Cadastro de Ocorrências",description:"Preenchido para inserir nova ocorrência",detail:"Registre cada nova ocorrência identificada durante a operação, incluindo localização, tipo, gravidade e recursos necessários para atendimento."},
+      5:{title:"Necessidades Humanitárias",description:"Preenchido para solicitar necessidades humanitárias",detail:"Use este formulário para reportar necessidades humanitárias identificadas no atendimento, como abrigo, alimentação, água, medicamentos e outros itens essenciais."},
+      6:{title:"Solicitação de Logística - SCI",description:"Pedido de logística em campo",detail:"Solicite recursos logísticos necessários para as operações em campo: equipamentos, materiais, veículos, combustível e demais insumos operacionais."},
+      7:{title:"Ativação de Posto de Comando",description:"Preenchido sempre que ativar um novo posto de comando",detail:"Uso restrito ao Posto de Comando. Registre a ativação de um novo Posto de Comando informando localização, coordenadas, responsável, recursos disponíveis e escopo de atuação."},
+      8:{title:"Instalações SCI",description:"Preenchido sempre que ativar novas instalações da SCI",detail:"Uso restrito ao Posto de Comando. Cadastre novas instalações do Sistema de Comando de Incidentes: Área de Espera, Base, Acampamento, Heliponto ou Área de Concentração de Vítimas."},
+      9:{title:"Avaliação pós-missão e desmobilização",description:"Preenchido após desmobilização",detail:"Após o encerramento das operações, preencha este formulário com avaliação da missão, lições aprendidas, estado dos recursos e recomendações para futuras operações."},
+      10:{title:"Informe de Inteligência",description:"Uso exclusivo da célula de Inteligência",detail:"Uso restrito aos membros da Inteligência. Registre informes de inteligência coletados durante as operações, incluindo dados relevantes para a tomada de decisão e planejamento tático."},
+      11:{title:"Setorização de Áreas",description:"Preenchido pelo Staff de Comando",detail:"Uso restrito ao Staff de Comando. Delimite e registre a setorização das áreas de operação, definindo os setores, seus responsáveis e limites geográficos."}
+    };
+
+    const modal = document.getElementById('modalOverlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalDetail = document.getElementById('modalDetail');
+
+    document.querySelectorAll('.card-info-btn').forEach(btn=>{
+      btn.addEventListener('click',(e)=>{
+        e.stopPropagation();
+        const id = btn.dataset.card;
+        const data = cardData[id];
+        if(data){
+          modalTitle.textContent = data.title;
+          modalDesc.textContent = data.description;
+          modalDetail.textContent = data.detail;
+          modal.classList.add('active');
+        }
+      });
+    });
+
+    document.getElementById('modalClose').addEventListener('click',()=>modal.classList.remove('active'));
+    modal.addEventListener('click',(e)=>{if(e.target===modal)modal.classList.remove('active');});
+    document.addEventListener('keydown',(e)=>{if(e.key==='Escape')modal.classList.remove('active');});
+
+    // Busca
+    const searchInput = document.getElementById('searchInput');
+    const cards = document.querySelectorAll('.card');
+    const sectionTitles = document.querySelectorAll('.section-title');
+    const grids = [document.getElementById('gridGeral'), document.getElementById('gridRestrito')];
+    const noResults = document.getElementById('noResults');
+
+    function normalize(str){
+      return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    }
+
+    searchInput.addEventListener('input',()=>{
+      const term = normalize(searchInput.value.trim());
+      let visibleTotal = 0;
+
+      cards.forEach(card=>{
+        const nome = normalize(card.dataset.nome || '') + ' ' + normalize(card.querySelector('.card-title').textContent);
+        const match = !term || nome.includes(term);
+        card.classList.toggle('hidden', !match);
+        if(match) visibleTotal++;
+      });
+
+      // esconde título de seção se a seção ficou vazia
+      grids.forEach((grid,i)=>{
+        const anyVisible = grid.querySelectorAll('.card:not(.hidden)').length > 0;
+        grid.style.display = anyVisible ? '' : 'none';
+        sectionTitles[i].style.display = anyVisible ? '' : 'none';
+      });
+
+      noResults.classList.toggle('show', visibleTotal === 0);
+    });
+</script>
+
+</body>
+</html>
